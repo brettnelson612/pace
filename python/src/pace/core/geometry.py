@@ -1,45 +1,23 @@
 """
 core/geometry.py
 
-Geometry domain objects: Geometry (the versioned, polymorphic
-class holding actual shape data — GCylinder, GAnnulus, GHexPrism,
-GSphere, GRectanglePrism, GAddition, GSubtraction — plus validate()).
-Translation to solver inputs lives in the solver adapters, not here.
-
-No separate bare "Geometry" identity class/table — a version's family
-is just a `family_name` string carried on the version itself, not a
-separate row. A version's id is one opaque string built from
-family_name + version_label (e.g. "uranium3.2-1",
-"uranium3.2-6month_depletion" — see Geometry.build_id()), which
-is what every reference elsewhere in the system (Part,
-GAddition.units, etc.) actually points at.
-
-family_name is NOT unique per row — every version in a family shares
-it. Rejecting a duplicate family_name is enforced only at "create a
-brand-new family" (v1, derived_from=None) time, and that's application
-logic (RegistryService), not a database constraint, since the column
-legitimately repeats across many rows.
-
 What "geometry" means physically here: a geometry is a description of
 the SHAPE a region of space occupies — nothing about what substance
 fills it (that's Material) and nothing about its position within a
-larger assembly (positioning is handled where a geometry+material
-pairing gets placed, elsewhere in the model — GAddition/GSubtraction's
-internal unit positions are the one exception, needed to define the
-shape itself).
+larger assembly.
 
-Several shapes here (GAddition, GSubtraction) are PACE's version of
-Constructive Solid Geometry (CSG) — building complex shapes out of
-boolean combinations of simpler ones. This mirrors how OpenMC itself
-represents geometry under the hood: surfaces divide space into two
-half-spaces, and cells are defined as boolean combinations (union,
-intersection, complement) of those half-spaces. GAddition/GSubtraction
-are PACE's higher-level equivalents of that union/complement machinery,
-expressed in terms of already-defined Geometrys rather than raw
-surfaces.
+Local frame. Every shape is defined in its own local frame, centered on
+the origin with its axis along +z: a GCylinder of height h spans
+z in [-h/2, h/2], a GRectanglePrism is centered on the origin with its
+length along x and width along y, and a GSphere is centered on the
+origin.
 
-Mirrors material.py's structure intentionally — kept in sync by
-design, not by accident.
+A GHexPrism at zero rotation is flat-top: two of its faces are
+perpendicular to the y-axis (rotate it by pi/6 about z for point-top).
+
+A GPose — in a Placement, or inside a GAddition/GSubtraction — puts
+that local origin at (x_m, y_m, z_m) in the parent's frame, rotated by
+z_rotation_rad about z.
 """
 
 from __future__ import annotations
@@ -49,7 +27,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import ClassVar, Self
 
-from pace.core.constraints import Constraint, validate_fields
+from pace.core.constraints import Constraint
 from pace.core.ids import GeometryID
 from pace.core.pace_object import PaceObject
 from pace.core.versioned import Versioned
@@ -123,7 +101,6 @@ class Geometry(Versioned[GeometryID]):
         """Check field-level constraints, then identity/lineage (via
         Versioned), then delegate to the concrete subclass's
         shape-specific (relational) checks."""
-        validate_fields(self)
         super().validate()
         self._validate_shape()
 
@@ -255,7 +232,10 @@ class GHexPrism(Geometry):
     hexagon's center to one of its six corners (the circumscribed
     circle's radius) — the standard way a regular hexagon's size is
     specified, since it fully determines the hexagon's dimensions
-    including its flat-to-flat width."""
+    including its flat-to-flat width (sqrt(3) * circumradius_m).
+
+    At zero rotation the hexagon is flat-top: two of its faces are
+    perpendicular to the y-axis, the top face centered on +y."""
 
     geometry_type: ClassVar[GeometryType] = GeometryType.HEX_PRISM
     circumradius_m: float = field(

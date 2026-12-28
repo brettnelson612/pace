@@ -4,11 +4,6 @@ pace/core/constraints.py
 Declarative field-level validation: the Constraint enum (POSITIVE,
 NON_NEGATIVE) and validate_fields(), which walks a dataclass's fields
 and checks each against its "constraint"/"range" metadata generically.
-
-Domain-agnostic — used by geometry.py and material.py alike, which is
-why this isn't colocated in either. Relational checks between two fields
-on the same class (e.g. inner_radius_m < outer_radius_m) aren't
-expressible here and stay hand-written per class.
 """
 
 from dataclasses import fields

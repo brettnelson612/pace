@@ -7,7 +7,7 @@ on:
 
 jobs:
   no-phys-dev:
-    runs-on: macos-14  # arm64 runner — matches no-phys-dev's native osx-arm64 support
+    runs-on: macos-15  # arm64 runner — matches no-phys-dev's native osx-arm64 support
     steps:
       - name: Checkout
         uses: actions/checkout@v4

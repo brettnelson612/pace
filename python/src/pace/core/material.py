@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import ClassVar, Self
 
-from pace.core.constraints import Constraint, validate_fields
+from pace.core.constraints import Constraint
 from pace.core.ids import MaterialID
 from pace.core.pace_object import PaceObject
 from pace.core.versioned import Versioned
@@ -232,7 +232,6 @@ class MaterialComponentEntry(PaceObject):
     enrichment_type: PercentType | None = None
 
     def validate(self):
-        validate_fields(self)
         if self.enrichment_type is not None and not isinstance(
             self.enrichment_type, PercentType
         ):
@@ -352,7 +351,6 @@ class Material(Versioned[MaterialID]):
         """Check field-level constraints, then identity/lineage (via
         Versioned), then composition, then thermal-scattering-table
         sanity."""
-        validate_fields(self)
         super().validate()
         self._validate_composition()
         self._validate_thermal_scattering()

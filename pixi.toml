@@ -5,7 +5,7 @@
 # (`pixi run <task>`) for common workflows — all from this one file.
 #
 # This is the single source of truth for dependencies across PACE's whole
-# monorepo (Python, C++, Rust) — there is no separate requirements.txt,
+# monorepo — there is no separate requirements.txt,
 # Cargo-managed toolchain, etc. Dependencies are grouped into reusable
 # "features" (e.g. [feature.openmc]), which are inert on their own; actual
 # installable, named [environments] compose a set of features together
@@ -188,21 +188,6 @@ moose-fresh-build = { cmd = "make -j $(nproc 2>/dev/null || sysctl -n hw.ncpu)",
 moose-fresh-build-and-verify = { cmd = "./run_tests -j 4", cwd = ".moose/test", depends-on = ["moose-fresh-build"] }
 
 # ---------------------------------------------------------------------------
-# "cpp-build" feature — PACE's C++ setup
-# ---------------------------------------------------------------------------
-
-[feature.cpp-build.dependencies]
-cmake = "*"
-compilers = "*"
-
-# ---------------------------------------------------------------------------
-# "rust-build" feature — PACE's Rust setup
-# ---------------------------------------------------------------------------
-
-[feature.rust-build.dependencies]
-rust = "*"
-
-# ---------------------------------------------------------------------------
 # Environments. dev-tools and pace-py are in every environment, so all of
 # them share one Python version and one black/ruff toolchain.
 #
@@ -212,8 +197,6 @@ rust = "*"
 #    - no-phys-dev: modeling, registry and service work — no OpenMC, no
 #          MOOSE. The only environment that runs natively on Apple Silicon
 #          (osx-arm64), as well as osx-64/linux-64. What CI runs.
-#    - py-phys-dev: OpenMC-dependent work in python/ — no C++/Rust build
-#          tooling, no MOOSE. osx-64 (emulated on Apple Silicon) / linux-64.
 #    - full-phys-dev: everything — OpenMC + MOOSE + C++/Rust build tooling —
 #          the Cardinal build target. osx-64 (emulated) / linux-64. The only
 #          environment with the moose-* tasks.
@@ -229,4 +212,4 @@ rust = "*"
 [environments]
 default = ["dev-tools", "pace-py"]
 no-phys-dev = ["dev-tools", "pace-py"]
-full-phys-dev = ["dev-tools", "pace-py", "openmc", "cpp-build", "rust-build", "moose"]
+full-phys-dev = ["dev-tools", "pace-py", "openmc", "moose"]
