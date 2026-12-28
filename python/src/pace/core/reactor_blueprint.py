@@ -1,19 +1,5 @@
 """
 pace/core/reactor_blueprint.py
-
-ReactorBlueprint — the top-level model: a root Enclosure and the
-boundary conditions on the faces of that Enclosure's bounds. The root's
-bounds are the region being modeled; the blueprint owns no space of its
-own. Operating conditions (power, pressure, temperatures, inlet flow)
-are not part of the blueprint.
-
-Everything spatially varying (temperature and density fields, burned
-compositions) is run state, not part of the blueprint.
-
-Every kind of boundary condition is keyed by BoundsFace (see
-bounds.py), a named face of the root Enclosure's bounds shape. That
-includes coolant flow: the inlet and outlet are faces too (coolant
-typically enters at z_min and leaves at z_max).
 """
 
 from __future__ import annotations

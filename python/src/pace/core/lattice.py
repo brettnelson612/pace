@@ -15,33 +15,34 @@ Two concrete shapes:
           center slot, ring k has 6k slots. Within a ring, indices
           proceed clockwise from a starting slot that depends on the
           orientation: the top slot (+y) for FLAT_TOP, the right-hand
-          slot (+x) for POINT_TOP. This is OpenMC's own within-ring
+          top slot for POINT_TOP. NOTE: This is OpenMC's own within-ring
           convention for its 'y' and 'x' orientations, so the OpenMC
           translator only has to reverse the ring order (OpenMC lists
           rings outermost first).
 
-Tiling. Every slot holds exactly one occupant, and every occupant is an
+Tiling: Every slot holds exactly one occupant, and every occupant is an
 Enclosure whose bounds are exactly the slot's shape: a square prism of
 side pitch_m for a RectLattice, a hexagonal prism of flat-to-flat width
-pitch_m for a HexLattice. All occupants share one height. The lattice
-therefore has no fill of its own: each slot's coolant is its occupant's
-fill, which gives every slot its own coolant region (its own cell
+pitch_m for a HexLattice. All occupants share one height. The lattice has
+no fill of its own: instead, each slot has its own fill. This allows each
+each slot to have its own coolant region (its own cell
 instance, mesh region and THM channel), and the MOOSE Reactor module's
 patterned mesh generators, which tile unit cells of the pitch size, can
 mesh it directly. A slot holding only coolant is an Enclosure with a
 fill and no other members. Whether each occupant's bounds match the
-slot needs the referenced geometries, so RegistryService checks it.
+slot needs the referenced geometries, and thus RegistryService checks it.
 
-A POINT_TOP lattice places each occupant rotated by pi/6 about z, so an
+A POINT_TOP HexLattice places each occupant rotated by pi/6 about z, so an
 occupant's flat-top GHexPrism bounds (see geometry.py) line up with its
 point-top slot.
 
-Placement. A lattice is always placed inside an Enclosure, never used
+Placement. A lattice is always placed inside an Enclosure, and never used
 as a ReactorBlueprint's root. Its placement pose locates the lattice's
 center: the center slot of a HexLattice, the middle of the grid of a
-RectLattice. Lattices are 2D: their height is their occupants' shared
-height, centered on the pose like every other shape, and axial
-variation comes from stacking in the parent.
+RectLattice. A lattice's height is its occupants' shared
+height, centered on the pose like every other shape. Any axial
+variation must come from stacking of different placeables within
+the parent.
 
 Versioned like Geometry/Material/Part/Enclosure.
 """
@@ -54,7 +55,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import ClassVar, Self
 
-from pace.core.constraints import Constraint, validate_fields
+from pace.core.constraints import Constraint
 from pace.core.geometry import Geometry, GHexPrism, GRectanglePrism
 from pace.core.ids import EnclosureID, LatticeID
 from pace.core.pace_object import PaceObject
@@ -182,7 +183,6 @@ class Lattice(Versioned[LatticeID]):
     def validate(self) -> None:
         """Field constraints, then identity/lineage (via Versioned),
         then shape, then occupants."""
-        validate_fields(self)
         super().validate()
         self._validate_shape()
         self._validate_occupants()
@@ -225,7 +225,7 @@ class Lattice(Versioned[LatticeID]):
                 f"empty: {empty}"
             )
 
-    def occupant_at(self, address: LatticeAddress) -> EnclosureID:
+    def enclosure_at(self, address: LatticeAddress) -> EnclosureID:
         """The Enclosure filling the slot at `address`."""
         for occupant in self.occupants:
             if address in occupant.addresses:
@@ -286,14 +286,26 @@ class RectLattice(Lattice):
         return [(row, col) for row in range(n_rows) for col in range(n_cols)]
 
     def slot_center(self, address: LatticeAddress) -> tuple[float, float]:
-        """Columns increase toward +x and rows increase toward -y (row 0
-        is the top row), with the grid centered on the origin."""
+        """Get the x,y address of the center of the given slot.
+
+        Reminders:
+            - columns increase toward +x
+            - rows increase toward -y
+            - the lattice is centered on the origin (0,0)
+
+        Algorithm explanation:
+        - x val is calculated by taking the column index and subtracting its distance
+            from the center, then multiplying all factors by pitch
+
+        - y val is the same as above but using rows and with the sign swapped
+        """
         if address not in set(self.addresses()):
             raise ValueError(f"address {address} is outside lattice {self.id!r}")
         row, col = address
         n_rows, n_cols = self.shape
-        x = (col - (n_cols - 1) / 2) * self.pitch_m
-        y = ((n_rows - 1) / 2 - row) * self.pitch_m
+
+        x = self.pitch_m * (col - (n_cols - 1) / 2)
+        y = self.pitch_m * ((n_rows - 1) / 2 - row)
         return (x, y)
 
     def matches_slot(self, bounds: Geometry) -> bool:
@@ -350,7 +362,7 @@ class RectLattice(Lattice):
         """The top-row-first grid form."""
         n_rows, n_cols = self.shape
         return [
-            [self.occupant_at((row, col)) for col in range(n_cols)]
+            [self.enclosure_at((row, col)) for col in range(n_cols)]
             for row in range(n_rows)
         ]
 

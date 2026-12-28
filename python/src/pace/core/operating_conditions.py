@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from pace.core.constraints import Constraint, validate_fields
+from pace.core.constraints import Constraint
 from pace.core.ids import MaterialID
 from pace.core.pace_object import PaceObject
 
@@ -25,9 +25,6 @@ class CoolantInlet(PaceObject):
 
     mass_flow_rate_kg_s: float = field(metadata={"constraint": Constraint.POSITIVE})
     temperature_k: float = field(metadata={"constraint": Constraint.POSITIVE})
-
-    def validate(self) -> None:
-        validate_fields(self)
 
     def to_dict(self) -> dict:
         return {
@@ -77,7 +74,6 @@ class OperatingConditions(PaceObject):
     coolant_inlet: CoolantInlet | None = None
 
     def validate(self) -> None:
-        validate_fields(self)
         for material_id, temperature_k in self.initial_temperatures_k.items():
             if temperature_k <= 0:
                 raise ValueError(

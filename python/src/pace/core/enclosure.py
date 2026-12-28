@@ -50,10 +50,9 @@ class Enclosure(Versioned[EnclosureID]):
     Versioned).
 
     bounds must reference a GRectanglePrism, GHexPrism or GCylinder —
-    the shapes every translator can turn into a clipping region and the
-    Reactor module can mesh. That check needs the referenced geometry,
-    so it's enforced by RegistryService, not here. The same goes for
-    "every member lies inside the bounds".
+    the shapes every translator can turn into a clipping region and MOOSE can mesh.
+    That check needs the referenced geometry, so it's enforced by RegistryService,
+    not here. The same goes for "every member lies inside the bounds".
 
     Example — the VERA problem 1 pin cell: a fuel rod (itself an
     Enclosure bounded by its clad's outer cylinder) placed in a 1.26 cm

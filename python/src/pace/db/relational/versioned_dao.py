@@ -159,8 +159,7 @@ class VersionedDAO[RowT: VersionedRow, ModelT: Versioned, IDT: str]:
         the flush below.
 
         model.validate() already ran at construction; it runs again
-        here as a check at the persistence boundary, since a frozen
-        dataclass can still be mutated via object.__setattr__.
+        here as a check at the persistence boundary
         """
         model.validate()
         data = model.to_dict()

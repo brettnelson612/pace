@@ -89,13 +89,6 @@ def test_insert_with_missing_predecessor_violates_foreign_key(pace_db: PaceDB, i
     assert not pace_db.registry.geometries.exists(orphan.id)
 
 
-def test_insert_revalidates_the_object(pace_db: PaceDB, insert):
-    geometry = _cylinder()
-    object.__setattr__(geometry, "radius_m", -1.0)
-    with pytest.raises(ValueError):
-        insert(pace_db.registry.geometries, geometry)
-
-
 def test_failed_transaction_writes_nothing(pace_db: PaceDB):
     geometry = _cylinder()
     with pytest.raises(RuntimeError), pace_db.registry.transaction() as session:

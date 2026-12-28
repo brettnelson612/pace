@@ -5,7 +5,7 @@ Covers: LatticeOccupant validation and round-trip; the Lattice base
 (ABC enforcement, pitch constraint, lineage via Versioned, occupant
 rules: one occupant per Enclosure, addresses in range, no address
 occupied twice, every address occupied); RectLattice addressing
-(row 0 on top), from_grid/to_grid, occupant_at, slot centers and slot
+(row 0 on top), from_grid/to_grid, enclosure_at, slot centers and slot
 matching; HexLattice ring sizes, (ring, index) addressing, slot centers
 for both orientations (OpenMC's within-ring order) and slot matching;
 lattice_from_dict dispatch; id-based equality.
@@ -241,15 +241,15 @@ def test_rect_shape_must_be_positive(shape):
         )
 
 
-def test_occupant_at():
+def test_enclosure_at():
     lattice = _rect()
-    assert lattice.occupant_at((0, 1)) == FUEL
-    assert lattice.occupant_at((1, 1)) == GUIDE
+    assert lattice.enclosure_at((0, 1)) == FUEL
+    assert lattice.enclosure_at((1, 1)) == GUIDE
 
 
-def test_occupant_at_rejects_address_outside_lattice():
+def test_enclosure_at_rejects_address_outside_lattice():
     with pytest.raises(ValueError, match="outside lattice"):
-        _rect().occupant_at((5, 5))
+        _rect().enclosure_at((5, 5))
 
 
 def test_from_grid_groups_by_enclosure_in_first_appearance_order():

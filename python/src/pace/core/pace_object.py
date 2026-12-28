@@ -15,12 +15,15 @@ missing/malformed fields — no partial/best-effort reconstruction.
 
 from abc import ABC, abstractmethod
 
+from pace.core.constraints import validate_fields
+
 
 class PaceObject(ABC):
     """Shared interface for PACE's modeling-domain objects — geometries,
     materials, versions, placeables, and blueprints."""
 
     def __post_init__(self):
+        validate_fields(self)
         self.validate()
 
     @abstractmethod
